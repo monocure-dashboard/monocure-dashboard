@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MONOCURE 2 LB — интерактивный дашборд</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root{color-scheme:light;--bg:#f4f6fa;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+    --green:#16a34a;--red:#dc2626;--amber:#d97706;--blue:#2563eb;
+    --redbg:#fef2f2;--greenbg:#f0fdf4;--amberbg:#fffbeb;--bluebg:#eff6ff;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45;padding:18px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .sec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:22px 0 10px}
+  .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .pbtn{font-size:13px;font-weight:600;padding:6px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;cursor:pointer}
+  .pbtn:hover{background:#f1f5f9}
+  .pbtn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .ctrl .spacer{flex:1 1 auto}
+  .ctrl label{font-size:12px;color:var(--muted)}
+  select{font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+  .period{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+  .period b{color:var(--ink)}
+  .alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:11px 14px;margin:14px 0 4px;font-size:13px}
+  .alert.bad{background:var(--redbg);border:1px solid #fecaca;border-left:4px solid var(--red)}
+  .alert.ok{background:var(--greenbg);border:1px solid #bbf7d0;border-left:4px solid var(--green)}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi .lab{font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:21px;font-weight:700;margin:5px 0 3px;letter-spacing:-.5px}
+  .kpi .dl{font-size:11.5px;font-weight:600}
+  .kpi .sub{font-size:10.5px;color:var(--muted);margin-top:3px}
+  .up{color:var(--green)}.down{color:var(--red)}.neu{color:var(--muted)}
+  .val.down{color:var(--red)}
+  .grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h3{font-size:13.5px;font-weight:700;margin-bottom:2px}
+  .panel .ph{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .leg{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin-bottom:6px}
+  .leg span{display:flex;align-items:center;gap:5px}
+  .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .dash{width:14px;border-top:2px dashed;display:inline-block}
+  .cbox{position:relative;height:220px;width:100%}
+  .cbox.sm{height:190px}
+  .mrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .mrow:last-child{border-bottom:none}.mrow .k{color:var(--muted)}.mrow .v{font-weight:700}
+  .pill{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px}
+  .pill.bad{background:var(--redbg);color:var(--red)}.pill.warn{background:var(--amberbg);color:var(--amber)}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .bar{height:11px;border-radius:8px;background:#eef2f7;overflow:hidden;margin:8px 0 4px}
+  .bar>span{display:block;height:100%;border-radius:8px;background:#0d9488}
+  .barlabels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line)}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);font-weight:700}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f8fafc}
+  td.neg{color:var(--red)}
+  tr.sel{background:#fff7ed}
+  tr.sel td{font-weight:700}
+  .foot{color:var(--muted);font-size:11px;margin-top:18px;line-height:1.6}
+  @media(max-width:860px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid3{grid-template-columns:1fr}}
+  @media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>MONOCURE 2&nbsp;LB — интерактивный дашборд</h1>
+    <div class="sub">Amazon US · FBA · ASIN B0G8HQC9PK · единственный SKU · запуск 02.06.2026 · COGS landed $2.60 · цена $9.99</div>
+    <div class="sub" id="hUpd"></div>
+  </div>
+
+  <div class="sec">Выбор периода</div>
+  <div class="ctrl">
+    <button class="pbtn" data-preset="y">Вчера</button>
+    <button class="pbtn" data-preset="7">7 дней</button>
+    <button class="pbtn" data-preset="14">14 дней</button>
+    <button class="pbtn" data-preset="all">Весь период</button>
+    <span class="spacer"></span>
+    <label>от</label><select id="selFrom"></select>
+    <label>до</label><select id="selTo"></select>
+  </div>
+  <div class="period" id="periodLabel"></div>
+
+  <div class="alert bad" id="verdict"></div>
+
+  <div class="sec">Ключевые метрики за период (дельта к предыдущему такому же периоду)</div>
+  <div class="kpis">
+    <div class="kpi"><div class="lab">Заказы</div><div class="val" id="k-o">—</div><div class="dl" id="d-o">—</div><div class="sub" id="s-o"></div></div>
+    <div class="kpi"><div class="lab">Юниты</div><div class="val" id="k-u">—</div><div class="dl" id="d-u">—</div><div class="sub" id="s-u"></div></div>
+    <div class="kpi"><div class="lab">Продажи</div><div class="val" id="k-s">—</div><div class="dl" id="d-s">—</div><div class="sub" id="s-s"></div></div>
+    <div class="kpi"><div class="lab">Реклама</div><div class="val" id="k-a">—</div><div class="dl" id="d-a">—</div><div class="sub" id="s-a"></div></div>
+    <div class="kpi"><div class="lab">Чистый профит</div><div class="val" id="k-n">—</div><div class="dl" id="d-n">—</div><div class="sub" id="s-n"></div></div>
+    <div class="kpi"><div class="lab">Real ACOS</div><div class="val" id="k-acos">—</div><div class="dl" id="d-acos">—</div><div class="sub" id="s-acos"></div></div>
+  </div>
+
+  <div class="sec">Динамика</div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Продажи и юниты</h3>
+      <div class="ph">Столбцы — выручка $, линия — юниты. Выбранный период подсвечен.</div>
+      <div class="leg"><span><span class="sw" style="background:#378ADD"></span>Продажи $</span><span><span class="sw" style="background:#0d9488"></span>Юниты</span></div>
+      <div class="cbox"><canvas id="chS"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Чистый профит по дням</h3>
+      <div class="ph">Красное — убыток за день</div>
+      <div class="cbox"><canvas id="chN"></canvas></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <h3>Real ACOS vs безубыток</h3>
+      <div class="ph">Зона безубыточности ~11–16%</div>
+      <div class="leg"><span><span class="sw" style="background:#dc2626"></span>Real ACOS</span><span><span class="dash" style="border-color:#16a34a"></span>безубыток ~11%</span><span><span class="dash" style="border-color:#d97706"></span>верх ~16%</span></div>
+      <div class="cbox sm"><canvas id="chA"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Реклама за период</h3>
+      <div class="ph">Считается по выбранному периоду</div>
+      <div class="mrow"><span class="k">Расход на рекламу</span><span class="v" id="ad-spend">—</span></div>
+      <div class="mrow"><span class="k">TACOS (реклама / все продажи)</span><span class="v" id="ad-tacos">—</span></div>
+      <div class="mrow"><span class="k">Безубыточный Real ACOS (период)</span><span class="v" id="ad-be">—</span></div>
+      <div class="mrow"><span class="k">Доля рекламных продаж</span><span class="v" id="ad-share">—</span></div>
+      <div class="mrow"><span class="k">PPC ACOS / ROAS (мес., фид)</span><span class="v" id="adv-month">—</span></div>
+    </div>
+  </div>
+
+  <div class="sec">Склад и покупатели — текущее состояние</div>
+  <div class="grid3">
+    <div class="panel">
+      <h3>Запас FBA</h3>
+      <div class="ph" id="st-sub">—</div>
+      <div class="bar"><span id="st-bar" style="width:48%"></span></div>
+      <div class="barlabels"><span>0</span><span>порог 30 дн</span><span>цель 90 дн</span></div>
+      <div class="mrow" style="margin-top:6px"><span class="k">Дней до OOS (sellerboard)</span><span class="v" id="st-days">—</span></div>
+      <div class="mrow"><span class="k">При текущем темпе</span><span class="v" id="st-daysrec">—</span></div>
+      <div class="mrow"><span class="k">Сигнал дозаказа</span><span class="v" id="st-reorder">—</span></div>
+    </div>
+    <div class="panel">
+      <h3>Скорость и прогноз</h3>
+      <div class="mrow"><span class="k">Скорость (оценка)</span><span class="v" id="st-vel">—</span></div>
+      <div class="mrow"><span class="k">FBA vs прошл. снапшот</span><span class="v" id="st-prevfba">—</span></div>
+      <div class="mrow"><span class="k">ROI</span><span class="v down" id="st-roi">—</span></div>
+      <div class="mrow"><span class="k">Маржа</span><span class="v down" id="st-margin">—</span></div>
+      <div class="mrow"><span class="k">Прогноз 30 дн</span><span class="v down" id="st-fc">—</span></div>
+    </div>
+    <div class="panel">
+      <h3>Покупатели</h3>
+      <div class="mrow"><span class="k">Заказов (бренд)</span><span class="v" id="rp-orders">—</span></div>
+      <div class="mrow"><span class="k">Средний чек</span><span class="v" id="rp-avg">—</span></div>
+      <div class="mrow"><span class="k">Новые</span><span class="v" id="rp-new">—</span></div>
+      <div class="mrow"><span class="k">Повторные</span><span class="v" id="rp-rep">—</span></div>
+      <div class="mrow"><span class="k">Юнитов в заказе</span><span class="v">~1.04</span></div>
+    </div>
+  </div>
+
+  <div class="sec">Данные по дням — кликни строку, чтобы выбрать день</div>
+  <div class="panel" style="padding:4px 14px 8px">
+    <table>
+      <thead><tr><th>Дата</th><th>Заказы</th><th>Юниты</th><th>Продажи</th><th>Реклама</th><th>Профит</th><th>Real ACOS</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+
+  <div class="sec">Итоги по месяцам</div>
+  <div class="panel" style="padding:4px 14px 8px">
+    <table>
+      <thead><tr><th>Месяц</th><th>Дней</th><th>Заказы</th><th>Юниты</th><th>Продажи</th><th>Реклама</th><th>Профит</th><th>Real ACOS</th><th>Маржа</th></tr></thead>
+      <tbody id="mb"></tbody>
+    </table>
+    <div class="foot" id="mnote"></div>
+  </div>
+
+  <div class="foot">
+    Источник: sellerboard (снапшоты sellerboard_snapshots). Блоки склада/покупателей и месячный PPC ACOS — текущие/из рекламного фида (отстаёт на неск. дней). Разовые списания на лонче: 02.06 −$175 и 06.06 −$83 (входящие/настройка) — влияют на месячный профит. Выбор периода сохраняется между открытиями.
+  </div>
+</div>
+
+<script>
+const DATA=[{"d": "2026-06-02", "o": 1, "u": 1, "s": 9.0, "a": 1.0, "n": -175.0}, {"d": "2026-06-03", "o": 1, "u": 2, "s": 19.0, "a": 1.0, "n": 1.0}, {"d": "2026-06-04", "o": 3, "u": 4, "s": 38.0, "a": 10.0, "n": -4.0}, {"d": "2026-06-05", "o": 12, "u": 12, "s": 118.0, "a": 25.0, "n": -7.0}, {"d": "2026-06-06", "o": 14, "u": 16, "s": 158.0, "a": 26.0, "n": -83.0}, {"d": "2026-06-07", "o": 12, "u": 12, "s": 119.88, "a": 38.39, "n": -20.09}, {"d": "2026-06-08", "o": 13, "u": 13, "s": 129.87, "a": 29.29, "n": -9.66}, {"d": "2026-06-09", "o": 8, "u": 8, "s": 79.92, "a": 36.69, "n": -24.61}, {"d": "2026-06-10", "o": 17, "u": 17, "s": 159.84, "a": 42.89, "n": -26.6}, {"d": "2026-06-11", "o": 20, "u": 21, "s": 209.79, "a": 40.5, "n": -42.76}, {"d": "2026-06-12", "o": 10, "u": 10, "s": 99.9, "a": 42.11, "n": -30.77}, {"d": "2026-06-13", "o": 23, "u": 23, "s": 229.77, "a": 54.84, "n": -26.22}, {"d": "2026-06-14", "o": 29, "u": 29, "s": 289.71, "a": 58.09, "n": -22.76}, {"d": "2026-06-15", "o": 32, "u": 35, "s": 349.65, "a": 49.68, "n": -9.55}, {"d": "2026-06-16", "o": 32, "u": 34, "s": 339.66, "a": 56.25, "n": -13.72}, {"d": "2026-06-17", "o": 34, "u": 34, "s": 337.67, "a": 56.39, "n": -27.0}, {"d": "2026-06-18", "o": 23, "u": 24, "s": 239.76, "a": 50.68, "n": -36.1}];
+DATA.forEach(r=>r.acos=r.s? r.a/r.s*100 : 0);
+const CUR={"generatedFor": "2026-06-18", "generatedAt": "2026-06-19", "price": 9.99, "cogs": 2.6, "stock": {"fba": 890, "onhand": 1135, "reserved": 276, "vel": 27.3, "days": 43, "daysRecent": 30, "roi": -33, "margin": -8.0, "fc30": -220.8, "reorder": "пока нет", "prevFba": 930}, "repeat": {"orders": 291, "avg": 10.09, "newPct": 100, "repeatPct": 0}, "adv": {"ppcAcos": 53.5, "roas": 1.87, "cpc": 0.96, "conv": 21.5, "tacos": 25.0}};
+const BE_ACOS=11, BE_HI=16, KEY='monocure_dash_v1';
+
+const ddmm=iso=>iso.slice(8,10)+'.'+iso.slice(5,7);
+const dmy=iso=>iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4);
+const ru=n=>Math.round(n).toLocaleString('ru-RU');
+const money0=v=>(v<0?'−$':'$')+ru(Math.abs(v));
+const MONTHS={'01':'Январь','02':'Февраль','03':'Март','04':'Апрель','05':'Май','06':'Июнь','07':'Июль','08':'Август','09':'Сентябрь','10':'Октябрь','11':'Ноябрь','12':'Декабрь'};
+
+function agg(rows){
+  const o=rows.reduce((x,r)=>x+r.o,0), u=rows.reduce((x,r)=>x+r.u,0),
+        s=rows.reduce((x,r)=>x+r.s,0), a=rows.reduce((x,r)=>x+r.a,0),
+        n=rows.reduce((x,r)=>x+r.n,0);
+  return {o,u,s,a,n,days:rows.length,
+    acos:s? a/s*100:0, npu:u? n/u:0, margin:s? n/s*100:0, beAcos:s? (n+a)/s*100:0};
+}
+
+let state=loadState();
+function loadState(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&(j.mode==='preset'||j.mode==='custom'))return j;}catch(e){}return {mode:'preset',preset:'7'};}
+function saveState(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+function selIdx(){
+  let from,to;
+  if(state.mode==='custom'){
+    from=DATA.findIndex(r=>r.d===state.from); to=DATA.findIndex(r=>r.d===state.to);
+    if(from<0)from=0; if(to<0)to=DATA.length-1;
+  } else {
+    to=DATA.length-1;
+    const len=state.preset==='y'?1:state.preset==='7'?7:state.preset==='14'?14:DATA.length;
+    from=Math.max(0,to-len+1);
+  }
+  if(from>to){const t=from;from=to;to=t;}
+  return [from,to];
+}
+
+function deltaCell(curr,prior,cfg){
+  if(!prior){return {txt:'— нет пред. периода',cls:'neu'};}
+  let raw,disp;
+  if(cfg.id==='n'){raw=curr.n-prior.n;disp=(raw>=0?'▲ +':'▼ −')+'$'+ru(Math.abs(raw));}
+  else if(cfg.pp){raw=curr.acos-prior.acos;disp=(raw>=0?'▲ ':'▼ ')+Math.abs(raw).toFixed(1)+' пп';}
+  else {const c=curr[cfg.id],p=prior[cfg.id];raw=p?(c-p)/Math.abs(p)*100:0;disp=(raw>=0?'▲ ':'▼ ')+Math.abs(raw).toFixed(0)+'%';}
+  let cls;
+  if(cfg.better==='neutral')cls='neu';
+  else {const good=cfg.better==='up'?raw>=0:raw<=0;cls=good?'up':'down';}
+  return {txt:disp,cls};
+}
+
+const CARDS=[
+ {id:'o',el:'o',better:'up',fmt:v=>ru(v.o)},
+ {id:'u',el:'u',better:'up',fmt:v=>ru(v.u)},
+ {id:'s',el:'s',better:'up',fmt:v=>money0(v.s)},
+ {id:'a',el:'a',better:'neutral',fmt:v=>money0(v.a)},
+ {id:'n',el:'n',better:'up',fmt:v=>money0(v.n),neg:true},
+ {id:'acos',el:'acos',better:'down',pp:true,fmt:v=>v.acos.toFixed(1)+'%'}
+];
+
+let chS,chN,chA;
+function mkCharts(){
+  const gopt=(yfmt)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{autoSkip:false,maxRotation:45,font:{size:10}},grid:{display:false}},
+      y:{grid:{color:'rgba(120,120,120,.12)'},ticks:{callback:yfmt,font:{size:10}}}}});
+  chS=new Chart(document.getElementById('chS'),{data:{labels:[],datasets:[
+     {type:'bar',label:'Продажи $',data:[],backgroundColor:[],borderRadius:3,yAxisID:'y',order:2},
+     {type:'line',label:'Юниты',data:[],borderColor:'#0d9488',backgroundColor:'#0d9488',borderWidth:2,tension:.3,pointRadius:2.5,yAxisID:'y1',order:1}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+     plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y1'?c.parsed.y+' юн.':'$'+c.parsed.y.toFixed(2)}}},
+     scales:{x:{ticks:{autoSkip:false,maxRotation:45,font:{size:10}},grid:{display:false}},
+       y:{position:'left',grid:{color:'rgba(120,120,120,.12)'},ticks:{callback:v=>'$'+v,font:{size:10}}},
+       y1:{position:'right',grid:{display:false},suggestedMax:40,ticks:{font:{size:10}}}}}});
+  chN=new Chart(document.getElementById('chN'),{type:'bar',data:{labels:[],datasets:[{label:'Профит $',data:[],backgroundColor:[],borderRadius:3}]},
+    options:{...gopt(v=>(v<0?'−$':'$')+Math.abs(v)),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Профит: '+(c.parsed.y<0?'−$':'$')+Math.abs(c.parsed.y).toFixed(2)}}}}});
+  chA=new Chart(document.getElementById('chA'),{data:{labels:[],datasets:[
+     {type:'line',label:'Real ACOS %',data:[],borderColor:'#dc2626',backgroundColor:'rgba(220,38,38,.08)',borderWidth:2,tension:.3,pointRadius:2.5,fill:true},
+     {type:'line',label:'безубыток',data:[],borderColor:'#16a34a',borderDash:[6,4],borderWidth:1.5,pointRadius:0},
+     {type:'line',label:'верх',data:[],borderColor:'#d97706',borderDash:[3,3],borderWidth:1,pointRadius:0}]},
+    options:{...gopt(v=>v+'%'),plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(1)+'%'}}}}});
+}
+
+function updCharts(f,t){
+  const start=Math.min(f,Math.max(0,t-6));
+  const slice=DATA.slice(start,t+1);
+  const labels=slice.map(r=>ddmm(r.d));
+  const hi=i=>(start+i)>=f&&(start+i)<=t;
+  chS.data.labels=labels;
+  chS.data.datasets[0].data=slice.map(r=>r.s);
+  chS.data.datasets[0].backgroundColor=slice.map((r,i)=>hi(i)?'#378ADD':'#cfe0f5');
+  chS.data.datasets[1].data=slice.map(r=>r.u);
+  chS.update();
+  chN.data.labels=labels;
+  chN.data.datasets[0].data=slice.map(r=>r.n);
+  chN.data.datasets[0].backgroundColor=slice.map((r,i)=>hi(i)?'#E24B4A':'#f3b3b3');
+  chN.update();
+  chA.data.labels=labels;
+  chA.data.datasets[0].data=slice.map(r=>+r.acos.toFixed(2));
+  chA.data.datasets[1].data=labels.map(()=>BE_ACOS);
+  chA.data.datasets[2].data=labels.map(()=>BE_HI);
+  chA.update();
+}
+
+function buildTable(){
+  const tb=document.getElementById('tb');
+  tb.innerHTML='';
+  for(let i=DATA.length-1;i>=0;i--){const r=DATA[i];
+    const tr=document.createElement('tr');
+    tr.dataset.iso=r.d;
+    tr.innerHTML='<td>'+ddmm(r.d)+'</td><td>'+r.o+'</td><td>'+r.u+'</td><td>$'+r.s.toFixed(2)+'</td><td>$'+r.a.toFixed(2)+'</td><td class="neg">'+(r.n<0?'−$':'$')+Math.abs(r.n).toFixed(2)+'</td><td>'+r.acos.toFixed(1)+'%</td>';
+    tr.onclick=()=>{state={mode:'custom',from:r.d,to:r.d};render();};
+    tb.appendChild(tr);
+  }
+}
+
+function buildMonths(){
+  const map={};
+  DATA.forEach(r=>{const k=r.d.slice(0,7);(map[k]=map[k]||[]).push(r);});
+  const keys=Object.keys(map).sort();
+  const mb=document.getElementById('mb');mb.innerHTML='';
+  keys.forEach(k=>{const A=agg(map[k]);const parts=k.split('-');const y=parts[0],m=parts[1];
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+MONTHS[m]+' '+y+'</td><td>'+A.days+'</td><td>'+ru(A.o)+'</td><td>'+ru(A.u)+'</td><td>'+money0(A.s)+'</td><td>'+money0(A.a)+'</td><td class="neg">'+money0(A.n)+'</td><td>'+A.acos.toFixed(1)+'%</td><td>'+A.margin.toFixed(1)+'%</td>';
+    mb.appendChild(tr);
+  });
+  document.getElementById('mnote').textContent=keys.length<2?'Пока один месяц (частичный). Новые месяцы добавятся автоматически по мере накопления данных.':'';
+}
+
+function fillSelects(){
+  const sf=document.getElementById('selFrom'),st=document.getElementById('selTo');
+  DATA.forEach(r=>{sf.add(new Option(ddmm(r.d),r.d));st.add(new Option(ddmm(r.d),r.d));});
+  sf.onchange=()=>{state={mode:'custom',from:sf.value,to:document.getElementById('selTo').value};render();};
+  st.onchange=()=>{state={mode:'custom',from:document.getElementById('selFrom').value,to:st.value};render();};
+}
+
+function fillCurrent(){
+  document.getElementById('hUpd').textContent='Данные за '+dmy(CUR.generatedFor)+' · обновлено '+dmy(CUR.generatedAt);
+  const s=CUR.stock;
+  document.getElementById('st-sub').textContent=s.fba+' ед. доступно · '+s.reserved+' резерв · '+s.onhand+' on-hand';
+  document.getElementById('st-bar').style.width=Math.max(4,Math.min(100,Math.round(s.days/90*100)))+'%';
+  document.getElementById('st-days').textContent=s.days+' дн';
+  document.getElementById('st-daysrec').innerHTML='~'+s.daysRecent+' дн <span class="pill warn">следить</span>';
+  document.getElementById('st-reorder').textContent=s.reorder;
+  document.getElementById('st-vel').textContent=s.vel+' /дн';
+  document.getElementById('st-prevfba').textContent=s.prevFba+' → '+s.fba;
+  document.getElementById('st-roi').textContent=s.roi+'%';
+  document.getElementById('st-margin').textContent=s.margin.toFixed(1)+'%';
+  document.getElementById('st-fc').textContent=money0(s.fc30);
+  const rp=CUR.repeat;
+  document.getElementById('rp-orders').textContent=ru(rp.orders);
+  document.getElementById('rp-avg').textContent='$'+rp.avg.toFixed(2);
+  document.getElementById('rp-new').textContent='~'+rp.newPct+'%';
+  document.getElementById('rp-rep').textContent='~'+rp.repeatPct+'%';
+  const ad=CUR.adv;
+  document.getElementById('adv-month').innerHTML=ad.ppcAcos.toFixed(1)+'% / '+ad.roas.toFixed(2)+' <span class="pill bad">убыточно</span>';
+}
+
+function render(){
+  const idx=selIdx();const f=idx[0],t=idx[1];
+  const sel=DATA.slice(f,t+1);
+  const A=agg(sel);
+  const len=sel.length;
+  const prior=(f-len)>=0?agg(DATA.slice(f-len,f)):null;
+  CARDS.forEach(c=>{
+    const kv=document.getElementById('k-'+c.el);
+    kv.className='val'+(c.neg&&A.n<0?' down':'');
+    kv.textContent=c.fmt(A);
+    const d=deltaCell(A,prior,c);
+    const de=document.getElementById('d-'+c.el);de.textContent=d.txt;de.className='dl '+d.cls;
+  });
+  document.getElementById('s-s').textContent=len>1?('⌀ '+money0(A.s/len)+'/дн'):'за день';
+  document.getElementById('s-u').textContent=len>1?('⌀ '+ru(A.u/len)+'/дн'):'';
+  document.getElementById('s-o').textContent=len>1?('⌀ '+ru(A.o/len)+'/дн'):'';
+  document.getElementById('s-a').textContent=len>1?('⌀ '+money0(A.a/len)+'/дн'):'';
+  document.getElementById('s-n').textContent=A.npu.toFixed(2)+' $/юнит';
+  document.getElementById('s-acos').textContent='безубыток ~11%';
+  document.getElementById('ad-spend').textContent=money0(A.a);
+  document.getElementById('ad-tacos').textContent=A.acos.toFixed(1)+'%';
+  document.getElementById('ad-be').textContent=A.beAcos.toFixed(1)+'%';
+  document.getElementById('ad-share').textContent=(A.s?(A.a/A.s*100):0).toFixed(1)+'%';
+  const pl='Период: '+ddmm(DATA[f].d)+'–'+ddmm(DATA[t].d)+' ('+len+' дн)';
+  document.getElementById('periodLabel').innerHTML='<b>'+pl+'</b>'+(prior?(' · сравнение с '+ddmm(DATA[f-len].d)+'–'+ddmm(DATA[f-1].d)):' · нет пред. периода для сравнения');
+  const loss=A.n<0;
+  const v=document.getElementById('verdict');
+  v.className='alert '+(loss?'bad':'ok');
+  v.innerHTML='<div>'+(loss?'⚠️':'✅')+'</div><div>За период продажи <b>'+money0(A.s)+'</b> ('+ru(A.u)+' юн / '+ru(A.o)+' зак), чистый '+(loss?'<b>убыток</b> ':'<b>профит</b> ')+'<b>'+money0(A.n)+'</b> ('+A.npu.toFixed(2)+' $/юнит). Real ACOS <b>'+A.acos.toFixed(1)+'%</b> '+(A.acos>BE_HI?'выше':(A.acos>=BE_ACOS?'в зоне':'ниже'))+' безубытка (~11–16%).</div>';
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('active',state.mode==='preset'&&b.dataset.preset===state.preset));
+  document.getElementById('selFrom').value=DATA[f].d;
+  document.getElementById('selTo').value=DATA[t].d;
+  document.querySelectorAll('#tb tr').forEach(tr=>{const iso=tr.dataset.iso;tr.classList.toggle('sel',iso>=DATA[f].d&&iso<=DATA[t].d);});
+  updCharts(f,t);
+  saveState();
+}
+
+document.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{state={mode:'preset',preset:b.dataset.preset};render();});
+fillCurrent();
+fillSelects();
+buildTable();
+buildMonths();
+mkCharts();
+render();
+</script>
+</body>
+</html>
